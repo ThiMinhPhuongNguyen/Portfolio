@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secondary assessment KPI dashboard</title>
+<style>
+:root {
+  --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-anthropic-serif: Georgia, "Times New Roman", serif;
+  --color-fg: #1f1f1d; --color-fg-muted: #6b6a66; --color-bg: #faf9f6; --color-panel: #ffffff; --color-border-line: #e4e2dc;
+  --color-ok: #2e8a57; --color-warn: #c07a12; --color-bad: #c0392b;
+  --cds-font-size-caption: 12.5px; --cds-font-size-body: 14px; --cds-font-size-heading: 16px; --cds-font-size-title: 26px; --cds-font-weight-medium: 600;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 14px; --cds-gap-lg: 20px; --cds-gap-xl: 28px;
+  --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 16px; --cds-pad-xl: 24px; --cds-radius: 8px;
+  --cds-chart-grid: #ecebe6; --cds-chart-reference: #1f1f1d; --cds-chart-muted: #b9b7b0; --cds-text-secondary: #6b6a66;
+  --cds-surface-popover: #ffffff; --cds-border: #d9d7d0; --cds-shadow-popover: 0 4px 14px rgba(0,0,0,.12);
+}
+body { margin: 0; background: var(--color-bg); padding: 24px; font-size: var(--cds-font-size-body); }
+.dash-select { font: inherit; padding: 4px 8px; border: 1px solid var(--color-border-line); border-radius: 6px; background-color: var(--color-panel); color: var(--color-fg); }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+// Data embedded from the dashboard. Rows from sample_* files are fictional sample data; nat, nat_subj and bench_att are public benchmarks.
+window.AL_DATA = {"nat": [{"measure": "a8", "group": "All", "value": 46.2, "source": "DfE Key stage 4 performance 2025/26 (provisional)"}, {"measure": "em4", "group": "All", "value": 64.8, "source": "DfE Key stage 4 performance 2025/26 (provisional)"}, {"measure": "em5", "group": "All", "value": 46.3, "source": "DfE Key stage 4 performance 2025/26 (provisional)"}, {"measure": "a8", "group": "Disadvantaged", "value": 35.6, "source": "DfE Key stage 4 performance 2025/26 (provisional)"}, {"measure": "em5", "group": "Disadvantaged", "value": 27.5, "source": "DfE Key stage 4 performance 2025/26 (provisional)"}, {"measure": "a8", "group": "Not disadvantaged", "value": 50.7, "source": "DfE Key stage 4 performance 2025/26 (provisional)"}, {"measure": "em5", "group": "Not disadvantaged", "value": 54.3, "source": "DfE Key stage 4 performance 2025/26 (provisional)"}, {"measure": "a8", "group": "Boys", "value": 44.3, "source": "DfE Key stage 4 performance 2025/26 (provisional)"}, {"measure": "em4", "group": "Boys", "value": 63.0, "source": "DfE Key stage 4 performance 2025/26 (provisional)"}, {"measure": "em5", "group": "Boys", "value": 44.8, "source": "DfE Key stage 4 performance 2025/26 (provisional)"}, {"measure": "a8", "group": "Girls", "value": 48.2, "source": "DfE Key stage 4 performance 2025/26 (provisional)"}, {"measure": "em4", "group": "Girls", "value": 66.6, "source": "DfE Key stage 4 performance 2025/26 (provisional)"}, {"measure": "em5", "group": "Girls", "value": 47.9, "source": "DfE Key stage 4 performance 2025/26 (provisional)"}, {"measure": "a8", "group": "SEN (all)", "value": 28.6, "source": "DfE Key stage 4 performance 2025/26 (provisional)"}, {"measure": "em4", "group": "SEN (all)", "value": 32.2, "source": "DfE Key stage 4 performance 2025/26 (provisional)"}, {"measure": "em5", "group": "SEN (all)", "value": 18.8, "source": "DfE Key stage 4 performance 2025/26 (provisional)"}, {"measure": "gap_index", "group": "All", "value": 3.82, "source": "DfE Key stage 4 performance 2025/26 (provisional)"}, {"measure": "absence", "group": "Secondary", "value": 8.57, "source": "DfE Pupil attendance in schools, 2025/26 full year (week 29 release)"}, {"measure": "pa", "group": "Secondary", "value": 24.21, "source": "DfE Pupil attendance in schools, 2025/26 full year (week 29 release)"}, {"measure": "reading_std", "group": "All", "value": 100, "source": "Standardised score scale: national mean = 100"}], "nat_subj": [{"subject": "English language", "pct4": 71.4, "pct7": null, "basis": "16-year-olds, England", "source": "Tes analysis of JCQ/Ofqual results, Aug 2026"}, {"subject": "Maths", "pct4": 71.8, "pct7": null, "basis": "16-year-olds, England", "source": "Tes analysis of JCQ/Ofqual results, Aug 2026"}, {"subject": "Biology", "pct4": 89.6, "pct7": 43.5, "basis": "All entries", "source": "Tes analysis of JCQ results, Aug 2026"}, {"subject": "Computer science", "pct4": 70.6, "pct7": 29.9, "basis": "All entries, England", "source": "NCCE summary of JCQ results, Aug 2026"}, {"subject": "Music", "pct4": 76.4, "pct7": 33.8, "basis": "All entries", "source": "Tes analysis of JCQ results, Aug 2026"}, {"subject": "All subjects", "pct4": 70.7, "pct7": 23.1, "basis": "16-year-olds, England", "source": "FFT Education Datalab / EPI, Aug 2026"}], "s_ks4": [{"school": "Oakfield Academy", "group": "All", "cohort": 210, "a8": 49.1, "em4": 70.3, "em5": 51.8, "em7": 21.0}, {"school": "Oakfield Academy", "group": "Disadvantaged", "cohort": 57, "a8": 39.6, "em4": 52.3, "em5": 33.8, "em7": 5}, {"school": "Oakfield Academy", "group": "Not disadvantaged", "cohort": 153, "a8": 52.6, "em4": 77.0, "em5": 58.5, "em7": 27.7}, {"school": "Oakfield Academy", "group": "Boys", "cohort": 107, "a8": 47.1, "em4": 66.5, "em5": 48.0, "em7": 17.2}, {"school": "Oakfield Academy", "group": "Girls", "cohort": 103, "a8": 51.2, "em4": 74.3, "em5": 55.8, "em7": 25.0}, {"school": "Oakfield Academy", "group": "SEN (all)", "cohort": 29, "a8": 32.1, "em4": 38.0, "em5": 19.5, "em7": 5}, {"school": "Riverside School", "group": "All", "cohort": 180, "a8": 42.3, "em4": 57.4, "em5": 38.9, "em7": 8.1}, {"school": "Riverside School", "group": "Disadvantaged", "cohort": 74, "a8": 32.8, "em4": 39.3, "em5": 20.8, "em7": 5}, {"school": "Riverside School", "group": "Not disadvantaged", "cohort": 106, "a8": 48.9, "em4": 69.9, "em5": 51.4, "em7": 20.6}, {"school": "Riverside School", "group": "Boys", "cohort": 92, "a8": 40.3, "em4": 53.6, "em5": 35.1, "em7": 5}, {"school": "Riverside School", "group": "Girls", "cohort": 88, "a8": 44.4, "em4": 61.4, "em5": 42.9, "em7": 12.1}, {"school": "Riverside School", "group": "SEN (all)", "cohort": 25, "a8": 25.3, "em4": 25.1, "em5": 6.6, "em7": 5}, {"school": "Hillcrest Academy", "group": "All", "cohort": 240, "a8": 46.8, "em4": 65.9, "em5": 47.4, "em7": 16.6}, {"school": "Hillcrest Academy", "group": "Disadvantaged", "cohort": 79, "a8": 37.3, "em4": 47.9, "em5": 29.4, "em7": 5}, {"school": "Hillcrest Academy", "group": "Not disadvantaged", "cohort": 161, "a8": 51.5, "em4": 74.8, "em5": 56.3, "em7": 25.5}, {"school": "Hillcrest Academy", "group": "Boys", "cohort": 122, "a8": 44.8, "em4": 62.1, "em5": 43.6, "em7": 12.8}, {"school": "Hillcrest Academy", "group": "Girls", "cohort": 118, "a8": 48.9, "em4": 69.9, "em5": 51.4, "em7": 20.6}, {"school": "Hillcrest Academy", "group": "SEN (all)", "cohort": 34, "a8": 29.8, "em4": 33.6, "em5": 15.1, "em7": 5}], "s_ks4_prev": [{"school": "Oakfield Academy", "group": "All", "cohort": 215, "a8": 50.0, "em4": 72.0, "em5": 52.5, "em7": 22.9}, {"school": "Oakfield Academy", "group": "Disadvantaged", "cohort": 61, "a8": 40.0, "em4": 53.5, "em5": 33.7, "em7": 5.7}, {"school": "Oakfield Academy", "group": "Not disadvantaged", "cohort": 158, "a8": 53.4, "em4": 78.4, "em5": 58.0, "em7": 30.0}, {"school": "Oakfield Academy", "group": "Boys", "cohort": 115, "a8": 47.8, "em4": 67.8, "em5": 49.2, "em7": 19.0}, {"school": "Oakfield Academy", "group": "Girls", "cohort": 92, "a8": 51.3, "em4": 74.4, "em5": 55.2, "em7": 25.7}, {"school": "Oakfield Academy", "group": "SEN (all)", "cohort": 23, "a8": 32.6, "em4": 39.3, "em5": 20.3, "em7": 6.3}, {"school": "Riverside School", "group": "All", "cohort": 176, "a8": 42.6, "em4": 58.4, "em5": 41.0, "em7": 7.7}, {"school": "Riverside School", "group": "Disadvantaged", "cohort": 86, "a8": 32.9, "em4": 39.5, "em5": 20.3, "em7": 6.6}, {"school": "Riverside School", "group": "Not disadvantaged", "cohort": 103, "a8": 49.2, "em4": 72.1, "em5": 53.3, "em7": 19.9}, {"school": "Riverside School", "group": "Boys", "cohort": 81, "a8": 40.7, "em4": 55.9, "em5": 35.6, "em7": 4.5}, {"school": "Riverside School", "group": "Girls", "cohort": 100, "a8": 45.0, "em4": 61.7, "em5": 43.1, "em7": 11.5}, {"school": "Riverside School", "group": "SEN (all)", "cohort": 16, "a8": 25.3, "em4": 26.5, "em5": 5.9, "em7": 5.7}, {"school": "Hillcrest Academy", "group": "All", "cohort": 249, "a8": 47.2, "em4": 66.4, "em5": 47.1, "em7": 17.9}, {"school": "Hillcrest Academy", "group": "Disadvantaged", "cohort": 87, "a8": 37.5, "em4": 48.2, "em5": 31.5, "em7": 4.1}, {"school": "Hillcrest Academy", "group": "Not disadvantaged", "cohort": 167, "a8": 51.6, "em4": 76.6, "em5": 56.1, "em7": 25.8}, {"school": "Hillcrest Academy", "group": "Boys", "cohort": 130, "a8": 45.2, "em4": 61.4, "em5": 43.2, "em7": 13.3}, {"school": "Hillcrest Academy", "group": "Girls", "cohort": 125, "a8": 49.0, "em4": 69.9, "em5": 50.8, "em7": 20.0}, {"school": "Hillcrest Academy", "group": "SEN (all)", "cohort": 29, "a8": 29.6, "em4": 33.9, "em5": 16.1, "em7": 4.5}], "s_subj": [{"school": "Oakfield Academy", "subject": "English language", "entries": 210, "pct4": 69.4, "pct7": 19.2}, {"school": "Oakfield Academy", "subject": "English literature", "entries": 210, "pct4": 75.7, "pct7": 24.1}, {"school": "Oakfield Academy", "subject": "Maths", "entries": 210, "pct4": 60.8, "pct7": 25.7}, {"school": "Oakfield Academy", "subject": "Combined science", "entries": 147, "pct4": 72.4, "pct7": 34.7}, {"school": "Oakfield Academy", "subject": "Biology", "entries": 27, "pct4": 77.0, "pct7": 24.8}, {"school": "Oakfield Academy", "subject": "Chemistry", "entries": 37, "pct4": 68.3, "pct7": 19.0}, {"school": "Oakfield Academy", "subject": "Physics", "entries": 43, "pct4": 62.7, "pct7": 28.9}, {"school": "Oakfield Academy", "subject": "Computer science", "entries": 28, "pct4": 76.6, "pct7": 30.0}, {"school": "Oakfield Academy", "subject": "History", "entries": 60, "pct4": 73.6, "pct7": 37.0}, {"school": "Oakfield Academy", "subject": "Geography", "entries": 43, "pct4": 80.6, "pct7": 21.3}, {"school": "Oakfield Academy", "subject": "French", "entries": 63, "pct4": 81.5, "pct7": 22.3}, {"school": "Oakfield Academy", "subject": "Spanish", "entries": 73, "pct4": 64.6, "pct7": 23.6}, {"school": "Oakfield Academy", "subject": "Art & design", "entries": 29, "pct4": 82.6, "pct7": 28.9}, {"school": "Oakfield Academy", "subject": "Music", "entries": 64, "pct4": 77.5, "pct7": 29.1}, {"school": "Riverside School", "subject": "English language", "entries": 180, "pct4": 79.2, "pct7": 18.3}, {"school": "Riverside School", "subject": "English literature", "entries": 180, "pct4": 52.5, "pct7": 15.4}, {"school": "Riverside School", "subject": "Maths", "entries": 180, "pct4": 54.3, "pct7": 8.1}, {"school": "Riverside School", "subject": "Combined science", "entries": 126, "pct4": 53.8, "pct7": 20.1}, {"school": "Riverside School", "subject": "Biology", "entries": 31, "pct4": 70.3, "pct7": 13.6}, {"school": "Riverside School", "subject": "Chemistry", "entries": 48, "pct4": 65.4, "pct7": 25.5}, {"school": "Riverside School", "subject": "Physics", "entries": 44, "pct4": 73.6, "pct7": 26.4}, {"school": "Riverside School", "subject": "Computer science", "entries": 86, "pct4": 64.2, "pct7": 24.4}, {"school": "Riverside School", "subject": "History", "entries": 80, "pct4": 57.2, "pct7": 23.5}, {"school": "Riverside School", "subject": "Geography", "entries": 64, "pct4": 78.1, "pct7": 15.9}, {"school": "Riverside School", "subject": "French", "entries": 45, "pct4": 59.6, "pct7": 18.7}, {"school": "Riverside School", "subject": "Spanish", "entries": 20, "pct4": 63.8, "pct7": 22.6}, {"school": "Riverside School", "subject": "Art & design", "entries": 35, "pct4": 76.7, "pct7": 25.6}, {"school": "Riverside School", "subject": "Music", "entries": 42, "pct4": 62.5, "pct7": 22.2}, {"school": "Hillcrest Academy", "subject": "English language", "entries": 240, "pct4": 84.4, "pct7": 29.0}, {"school": "Hillcrest Academy", "subject": "English literature", "entries": 240, "pct4": 64.0, "pct7": 25.8}, {"school": "Hillcrest Academy", "subject": "Maths", "entries": 240, "pct4": 60.3, "pct7": 15.8}, {"school": "Hillcrest Academy", "subject": "Combined science", "entries": 168, "pct4": 63.4, "pct7": 14.6}, {"school": "Hillcrest Academy", "subject": "Biology", "entries": 39, "pct4": 84.4, "pct7": 27.8}, {"school": "Hillcrest Academy", "subject": "Chemistry", "entries": 37, "pct4": 85.2, "pct7": 18.0}, {"school": "Hillcrest Academy", "subject": "Physics", "entries": 82, "pct4": 61.1, "pct7": 28.3}, {"school": "Hillcrest Academy", "subject": "Computer science", "entries": 85, "pct4": 68.3, "pct7": 22.6}, {"school": "Hillcrest Academy", "subject": "History", "entries": 66, "pct4": 56.8, "pct7": 25.7}, {"school": "Hillcrest Academy", "subject": "Geography", "entries": 62, "pct4": 71.7, "pct7": 19.8}, {"school": "Hillcrest Academy", "subject": "French", "entries": 49, "pct4": 85.4, "pct7": 15.4}, {"school": "Hillcrest Academy", "subject": "Spanish", "entries": 43, "pct4": 64.3, "pct7": 15.9}, {"school": "Hillcrest Academy", "subject": "Art & design", "entries": 53, "pct4": 68.4, "pct7": 25.3}, {"school": "Hillcrest Academy", "subject": "Music", "entries": 61, "pct4": 58.9, "pct7": 14.3}], "s_attband": [{"school": "Oakfield Academy", "year": "2025/26", "band": "98%+", "band_order": 1, "cohort": 59, "a8": 57.7, "em4": 85.2, "em5": 66.9, "em7": 25.6}, {"school": "Oakfield Academy", "year": "2025/26", "band": "95–98%", "band_order": 2, "cohort": 59, "a8": 52.7, "em4": 76.9, "em5": 56.7, "em7": 19.7}, {"school": "Oakfield Academy", "year": "2025/26", "band": "90–95%", "band_order": 3, "cohort": 51, "a8": 49.3, "em4": 70.4, "em5": 52.3, "em7": 19.3}, {"school": "Oakfield Academy", "year": "2025/26", "band": "80–90%", "band_order": 4, "cohort": 21, "a8": 40.7, "em4": 52.5, "em5": 36.9, "em7": 10.9}, {"school": "Oakfield Academy", "year": "2025/26", "band": "50–80%", "band_order": 5, "cohort": 15, "a8": 30.6, "em4": 35.6, "em5": 18.5, "em7": 2}, {"school": "Oakfield Academy", "year": "2025/26", "band": "Below 50%", "band_order": 6, "cohort": 5, "a8": 16.4, "em4": 7.6, "em5": 2, "em7": 2}, {"school": "Riverside School", "year": "2025/26", "band": "98%+", "band_order": 1, "cohort": 47, "a8": 51.2, "em4": 73.1, "em5": 54.6, "em7": 19.3}, {"school": "Riverside School", "year": "2025/26", "band": "95–98%", "band_order": 2, "cohort": 44, "a8": 47.6, "em4": 66.3, "em5": 47.5, "em7": 15.2}, {"school": "Riverside School", "year": "2025/26", "band": "90–95%", "band_order": 3, "cohort": 43, "a8": 40.5, "em4": 53.1, "em5": 35.8, "em7": 11.7}, {"school": "Riverside School", "year": "2025/26", "band": "80–90%", "band_order": 4, "cohort": 27, "a8": 33.8, "em4": 40.7, "em5": 21.9, "em7": 3.6}, {"school": "Riverside School", "year": "2025/26", "band": "50–80%", "band_order": 5, "cohort": 14, "a8": 24.1, "em4": 23.1, "em5": 3.4, "em7": 2}, {"school": "Riverside School", "year": "2025/26", "band": "Below 50%", "band_order": 6, "cohort": 5, "a8": 9.7, "em4": 2, "em5": 2, "em7": 2}, {"school": "Hillcrest Academy", "year": "2025/26", "band": "98%+", "band_order": 1, "cohort": 60, "a8": 54.0, "em4": 79.2, "em5": 59.2, "em7": 23.7}, {"school": "Hillcrest Academy", "year": "2025/26", "band": "95–98%", "band_order": 2, "cohort": 65, "a8": 51.8, "em4": 77.3, "em5": 58.1, "em7": 22.3}, {"school": "Hillcrest Academy", "year": "2025/26", "band": "90–95%", "band_order": 3, "cohort": 54, "a8": 46.5, "em4": 67.4, "em5": 47.9, "em7": 15.2}, {"school": "Hillcrest Academy", "year": "2025/26", "band": "80–90%", "band_order": 4, "cohort": 36, "a8": 40.2, "em4": 53.0, "em5": 33.7, "em7": 8.4}, {"school": "Hillcrest Academy", "year": "2025/26", "band": "50–80%", "band_order": 5, "cohort": 11, "a8": 27.7, "em4": 28.4, "em5": 12.9, "em7": 2}, {"school": "Hillcrest Academy", "year": "2025/26", "band": "Below 50%", "band_order": 6, "cohort": 13, "a8": 12.4, "em4": 2, "em5": 2, "em7": 2}, {"school": "Oakfield Academy", "year": "2024/25", "band": "98%+", "band_order": 1, "cohort": 57, "a8": 58.0, "em4": 88.8, "em5": 70.0, "em7": 27.7}, {"school": "Oakfield Academy", "year": "2024/25", "band": "95–98%", "band_order": 2, "cohort": 61, "a8": 55.0, "em4": 81.1, "em5": 63.7, "em7": 24.7}, {"school": "Oakfield Academy", "year": "2024/25", "band": "90–95%", "band_order": 3, "cohort": 45, "a8": 50.0, "em4": 71.0, "em5": 52.7, "em7": 18.6}, {"school": "Oakfield Academy", "year": "2024/25", "band": "80–90%", "band_order": 4, "cohort": 26, "a8": 42.8, "em4": 58.6, "em5": 40.1, "em7": 13.8}, {"school": "Oakfield Academy", "year": "2024/25", "band": "50–80%", "band_order": 5, "cohort": 20, "a8": 29.8, "em4": 34.2, "em5": 14.5, "em7": 2}, {"school": "Oakfield Academy", "year": "2024/25", "band": "Below 50%", "band_order": 6, "cohort": 6, "a8": 17.5, "em4": 9.3, "em5": 2, "em7": 2}, {"school": "Riverside School", "year": "2024/25", "band": "98%+", "band_order": 1, "cohort": 48, "a8": 51.8, "em4": 73.4, "em5": 56.4, "em7": 21.6}, {"school": "Riverside School", "year": "2024/25", "band": "95–98%", "band_order": 2, "cohort": 48, "a8": 45.9, "em4": 65.7, "em5": 44.6, "em7": 16.0}, {"school": "Riverside School", "year": "2024/25", "band": "90–95%", "band_order": 3, "cohort": 39, "a8": 41.2, "em4": 55.1, "em5": 36.5, "em7": 9.3}, {"school": "Riverside School", "year": "2024/25", "band": "80–90%", "band_order": 4, "cohort": 24, "a8": 35.2, "em4": 43.8, "em5": 26.2, "em7": 5.8}, {"school": "Riverside School", "year": "2024/25", "band": "50–80%", "band_order": 5, "cohort": 12, "a8": 23.8, "em4": 22.3, "em5": 2.9, "em7": 2}, {"school": "Riverside School", "year": "2024/25", "band": "Below 50%", "band_order": 6, "cohort": 5, "a8": 7.9, "em4": 2, "em5": 2, "em7": 2}, {"school": "Hillcrest Academy", "year": "2024/25", "band": "98%+", "band_order": 1, "cohort": 70, "a8": 55.1, "em4": 83.6, "em5": 62.6, "em7": 23.1}, {"school": "Hillcrest Academy", "year": "2024/25", "band": "95–98%", "band_order": 2, "cohort": 69, "a8": 51.4, "em4": 75.9, "em5": 56.0, "em7": 20.4}, {"school": "Hillcrest Academy", "year": "2024/25", "band": "90–95%", "band_order": 3, "cohort": 60, "a8": 46.1, "em4": 63.7, "em5": 44.4, "em7": 14.2}, {"school": "Hillcrest Academy", "year": "2024/25", "band": "80–90%", "band_order": 4, "cohort": 30, "a8": 38.5, "em4": 51.6, "em5": 31.7, "em7": 7.0}, {"school": "Hillcrest Academy", "year": "2024/25", "band": "50–80%", "band_order": 5, "cohort": 15, "a8": 28.1, "em4": 28.9, "em5": 12.2, "em7": 2}, {"school": "Hillcrest Academy", "year": "2024/25", "band": "Below 50%", "band_order": 6, "cohort": 5, "a8": 14.8, "em4": 4.1, "em5": 2, "em7": 2}], "bench_att": [{"band": "98%+", "band_order": 1, "a8": 56.7, "pupils_k": 66}, {"band": "95–98%", "band_order": 2, "a8": 52.6, "pupils_k": 65}, {"band": "90–95%", "band_order": 3, "a8": 47.8, "pupils_k": 57}, {"band": "80–90%", "band_order": 4, "a8": 40.2, "pupils_k": 31}, {"band": "50–80%", "band_order": 5, "a8": 29.2, "pupils_k": 16}, {"band": "Below 50%", "band_order": 6, "a8": 14.7, "pupils_k": 8}]};
+// Minimal stand-in for the dashboard runtime so the page works as a standalone file.
+window.dash = (function () {
+  const calcs = {}, draws = [], cache = {};
+  const params = { school: 'All schools (trust)' };
+  function data(id) {
+    if (AL_DATA[id]) return { status: 'ok', data: AL_DATA[id] };
+    const c = calcs[id];
+    if (c) { if (!cache[id]) cache[id] = c.fn.apply(null, c.inputs.map((i) => data(i).data)); return { status: 'ok', data: cache[id] }; }
+    return { status: 'missing', data: [] };
+  }
+  function run() {
+    draws.forEach(([name, fn]) => document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => {
+      if (!el.closest('[hidden]')) { try { fn(el); } catch (e) { console.error(name, e); } }
+    }));
+  }
+  document.addEventListener('DOMContentLoaded', run);
+  return {
+    data, run,
+    calc(id, def) { calcs[id] = def; },
+    draw(name, fn) { draws.push([name, fn]); },
+    params() { return params; },
+    setParams(p) { Object.assign(params, p); run(); },
+    setLink(id) { try { history.replaceState(null, '', '#' + id); } catch (e) {} run(); },
+    colors: ['#2f6fd6', '#d9822b', '#2e9e6b', '#8a5cc2']
+  };
+})();
+window.addEventListener('beforeprint', () => setTimeout(() => dash.run(), 0));
+</script>
+</head>
+<body>
+<style>
+.al { font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+.al h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-xs); }
+.al h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-sm); }
+.al .al-sub { color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-md); font-size: var(--cds-font-size-caption); }
+.al .al-bar-top { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: center; margin-bottom: var(--cds-gap-md); }
+.al .al-bar-top label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); display: flex; gap: 6px; align-items: center; }
+.al .al-tabs { display: flex; gap: var(--cds-gap-xs); border-bottom: 1px solid var(--color-border-line); margin-bottom: var(--cds-gap-md); flex-wrap: wrap; }
+.al .al-tab { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; padding: var(--cds-pad-sm) var(--cds-pad-md); font: inherit; color: var(--color-fg-muted); cursor: pointer; }
+.al .al-tab[aria-selected="true"] { color: var(--color-fg); border-bottom-color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.al .al-grid { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); margin-bottom: var(--cds-gap-md); }
+.al .al-grid2 { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); margin-bottom: var(--cds-gap-md); }
+.al .al-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); position: relative; min-width: 0; margin-bottom: var(--cds-gap-md); }
+.al .al-grid .al-card, .al .al-grid2 .al-card { margin-bottom: 0; }
+.al .al-kpi-label { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0 0 var(--cds-gap-xs); min-height: 2.6em; }
+.al .al-kpi-num { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; line-height: 1.15; }
+.al .al-kpi-cmp { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.al .al-kpi-cmp div { margin-top: 2px; }
+.al .al-kpi-static { font-size: var(--cds-font-size-body); margin-top: 4px; }
+.al .al-good { color: var(--color-ok); } .al .al-bad { color: var(--color-bad); }
+.al .al-chg { font-weight: var(--cds-font-weight-medium); }
+.al .al-tablewrap { overflow-x: auto; }
+.al table.al-table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); }
+.al .al-table th, .al .al-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.al .al-table th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); vertical-align: bottom; white-space: normal; }
+.al .al-table .al-num { text-align: right; font-variant-numeric: tabular-nums; }
+.al .al-table .al-nat { color: var(--color-fg-muted); }
+.al .al-table tr.al-strong td { font-weight: var(--cds-font-weight-medium); }
+.al .al-chart { min-height: 160px; position: relative; }
+.al .al-row { display: grid; grid-template-columns: minmax(90px, 32%) 1fr; gap: var(--cds-gap-sm); align-items: center; margin: 7px 0; font-size: var(--cds-font-size-caption); }
+.al .al-line { position: relative; display: flex; align-items: center; gap: 6px; }
+.al .al-trackbox { position: relative; flex: 1; height: 14px; }
+.al .al-bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; min-width: 2px; }
+.al .al-mark { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--cds-chart-reference); }
+.al .al-val { font-variant-numeric: tabular-nums; color: var(--cds-text-secondary); min-width: 3.2em; text-align: right; }
+.al .al-legend { display: flex; gap: var(--cds-gap-md); flex-wrap: wrap; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-bottom: var(--cds-gap-xs); }
+.al .al-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+.al .al-swline { display: inline-block; width: 2px; height: 12px; margin-right: 6px; vertical-align: middle; background: var(--cds-chart-reference); }
+.al .al-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 8px; font-size: var(--cds-font-size-caption); max-width: 260px; z-index: 5; }
+.al .al-tip small { display: block; color: var(--cds-text-secondary); }
+.al .al-meta { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.al .al-sample { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--color-warn); color: #fff; margin-left: 6px; vertical-align: middle; }
+.al details { margin-top: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.al details li { margin: 3px 0; }
+@media print { .al .al-tabs, .al .al-bar-top { display: none; } .al section[data-al-print] { break-before: page; } .al .al-table th, .al .al-table td { white-space: normal; } }
+</style>
+
+<div class="al" id="al-top">
+  <h1 id="al-title">Secondary assessment KPI dashboard <span class="al-sample" id="al-sample-flag">Sample school data</span></h1>
+  <p class="al-sub" id="al-subtitle">School and trust values: Arbor export (sample until replaced). Benchmarks: DfE, JCQ and other public sources, England, state-funded schools.</p>
+
+  <div class="al-bar-top" id="al-filters">
+    <label>School <select class="dash-select" data-draw="schoolsel" data-source="s_ks4" aria-label="School"></select></label>
+  </div>
+
+  <div class="al-tabs" role="tablist" id="al-tabs">
+    <button class="al-tab" role="tab" aria-selected="true" aria-controls="results" data-al-tab="results" id="tab-results">1 · KS4 results 2025/26</button>
+    <button class="al-tab" role="tab" aria-selected="false" aria-controls="attendance" data-al-tab="attendance" id="tab-attendance">2 · Results by attendance band</button>
+  </div>
+
+  <!-- PAGE 1: KS4 RESULTS -->
+  <section id="results" role="tabpanel" aria-labelledby="tab-results">
+    <div class="al-grid" id="r-kpis">
+      <div class="al-card" id="r-kpi-a8" data-embeddable>
+        <p class="al-kpi-label">Attainment 8</p>
+        <div data-draw="tile" data-al-src="ks4_view" data-al-keys="group=All" data-al-field="a8" data-al-fmt="a8" data-al-cmp="a8_nat|a8_diff|National;a8_prev|a8_yoy|2024/25"></div>
+      </div>
+      <div class="al-card" id="r-kpi-em4" data-embeddable>
+        <p class="al-kpi-label">Grade 4+ English &amp; maths</p>
+        <div data-draw="tile" data-al-src="ks4_view" data-al-keys="group=All" data-al-field="em4" data-al-fmt="pct" data-al-cmp="em4_nat|em4_diff|National;em4_prev|em4_yoy|2024/25"></div>
+      </div>
+      <div class="al-card" id="r-kpi-em5" data-embeddable>
+        <p class="al-kpi-label">Grade 5+ English &amp; maths</p>
+        <div data-draw="tile" data-al-src="ks4_view" data-al-keys="group=All" data-al-field="em5" data-al-fmt="pct" data-al-cmp="em5_nat|em5_diff|National;em5_prev|em5_yoy|2024/25"></div>
+      </div>
+      <div class="al-card" id="r-kpi-em7" data-embeddable>
+        <p class="al-kpi-label">Grade 7+ English &amp; maths</p>
+        <div data-draw="tile" data-al-src="ks4_view" data-al-keys="group=All" data-al-field="em7" data-al-fmt="pct" data-al-cmp="em7_nat|em7_diff|National;em7_prev|em7_yoy|2024/25"></div>
+      </div>
+      <div class="al-card" id="r-kpi-p8" data-embeddable>
+        <p class="al-kpi-label">Progress 8</p>
+        <div class="al-kpi-static">Not published for 2024/25–2025/26</div>
+        <div class="al-kpi-cmp">First 2026/27 scores and bands: Oct 2027</div>
+      </div>
+      <div class="al-card" id="r-kpi-gapidx" data-embeddable>
+        <p class="al-kpi-label">Disadvantage gap index (national)</p>
+        <div class="al-kpi-num" data-draw="natval" data-source="nat" data-field="value" data-where="measure=gap_index&amp;group=All">—</div>
+        <div class="al-kpi-cmp">DfE, 2025/26 · lower is better</div>
+      </div>
+    </div>
+
+    <div class="al-grid2">
+      <div class="al-card" id="r-groupchart" data-embeddable>
+        <h2>Attainment 8 by pupil group</h2>
+        <div class="al-legend"><span><i class="al-sw" data-al-color="0"></i>School / trust</span><span><i class="al-swline"></i>National</span></div>
+        <div class="al-chart" data-draw="grpchart" data-source="ks4_view" data-al-src="ks4_view" data-al-filter="school=@school" data-al-field="a8" data-al-nat="a8_nat"></div>
+      </div>
+      <div class="al-card" id="r-groups" data-embeddable>
+        <h2>Results by pupil group vs national</h2>
+        <div class="al-tablewrap">
+          <table class="al-table" data-source="ks4_view" data-row-key="school,group">
+            <thead><tr>
+              <th data-field="group">Group</th><th class="al-num" data-field="cohort">Pupils</th>
+              <th class="al-num" data-field="em4">4+ E&amp;M %</th><th class="al-num" data-field="em4_nat">Nat.</th><th class="al-num" data-field="em4_diff">±</th>
+              <th class="al-num" data-field="em5">5+ E&amp;M %</th><th class="al-num" data-field="em5_nat">Nat.</th><th class="al-num" data-field="em5_diff">±</th>
+              <th class="al-num" data-field="em7">7+ E&amp;M %</th>
+            </tr></thead>
+            <tbody data-draw="tbl" data-al-src="ks4_view" data-al-filter="school=@school" data-al-cols='[["group","t"],["cohort","n"],["em4","1"],["em4_nat","nat"],["em4_diff","d"],["em5","1"],["em5_nat","nat"],["em5_diff","d"],["em7","1"]]'></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="al-card" id="r-subjects" data-embeddable>
+      <h2>Subject results vs national</h2>
+      <div class="al-tablewrap">
+        <table class="al-table" data-source="subj_view" data-row-key="school,subject">
+          <thead><tr>
+            <th data-field="subject">Subject</th><th class="al-num" data-field="entries">Entries</th>
+            <th class="al-num" data-field="pct4">4+ %</th><th class="al-num" data-field="pct4_nat">Nat.</th><th class="al-num" data-field="pct4_diff">±</th>
+            <th class="al-num" data-field="pct7">7+ %</th><th class="al-num" data-field="pct7_nat">Nat.</th><th class="al-num" data-field="pct7_diff">±</th>
+            <th data-field="nat_basis">National basis</th>
+          </tr></thead>
+          <tbody data-draw="tbl" data-al-src="subj_view" data-al-filter="school=@school" data-al-cols='[["subject","t"],["entries","n"],["pct4","1"],["pct4_nat","nat"],["pct4_diff","d"],["pct7","1"],["pct7_nat","nat"],["pct7_diff","d"],["nat_basis","m"]]'></tbody>
+        </table>
+      </div>
+    </div>
+
+    <details id="al-defs">
+      <summary>Definitions</summary>
+      <ul>
+        <li>Attainment 8: average points across 8 GCSE-equivalent slots, English and maths double-weighted.</li>
+        <li>E&amp;M thresholds: grade in both English (language or literature) and maths.</li>
+        <li>Disadvantaged: pupil premium eligible (FSM in last 6 years or looked after).</li>
+        <li>National benchmarks are 2025/26 (KS4 provisional, Oct 2026); blank where no published national figure. Last year = the school's 2024/25 results.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- PAGE 2: RESULTS BY ATTENDANCE BAND -->
+  <section id="attendance" role="tabpanel" aria-labelledby="tab-attendance" hidden data-al-print>
+    <div class="al-grid" id="a-kpis">
+      <div class="al-card" id="a-kpi-hi" data-embeddable>
+        <p class="al-kpi-label">Attainment 8 · Year 11 attendance 95%+</p>
+        <div data-draw="tile" data-al-src="attkpi_view" data-al-keys="" data-al-field="a8_hi" data-al-fmt="a8" data-al-cmp="a8_hi_bench|a8_hi_diff|FFT benchmark;a8_hi_prev|a8_hi_yoy|2024/25"></div>
+      </div>
+      <div class="al-card" id="a-kpi-pa" data-embeddable>
+        <p class="al-kpi-label">Attainment 8 · persistently absent (below 90%)</p>
+        <div data-draw="tile" data-al-src="attkpi_view" data-al-keys="" data-al-field="a8_pa" data-al-fmt="a8" data-al-cmp="a8_pa_bench|a8_pa_diff|FFT benchmark;a8_pa_prev|a8_pa_yoy|2024/25"></div>
+      </div>
+      <div class="al-card" id="a-kpi-gap" data-embeddable>
+        <p class="al-kpi-label">A8 gap: 95%+ minus below 90%</p>
+        <div data-draw="tile" data-al-src="attkpi_view" data-al-keys="" data-al-field="a8_gap" data-al-fmt="a8" data-al-lower="1" data-al-cmp="a8_gap_bench|a8_gap_diff|FFT benchmark;a8_gap_prev|a8_gap_yoy|2024/25"></div>
+      </div>
+      <div class="al-card" id="a-kpi-pct" data-embeddable>
+        <p class="al-kpi-label">Year 11 pupils persistently absent</p>
+        <div data-draw="tile" data-al-src="attkpi_view" data-al-keys="" data-al-field="pct_pa" data-al-fmt="pct" data-al-lower="1" data-al-cmp="pct_pa_nat|pct_pa_diff|National (all secondary);pct_pa_prev|pct_pa_yoy|2024/25"></div>
+      </div>
+    </div>
+
+    <div class="al-grid2">
+      <div class="al-card" id="a-chart" data-embeddable>
+        <h2>Attainment 8 by Year 11 attendance band</h2>
+        <div class="al-legend"><span><i class="al-sw" data-al-color="0"></i>School / trust 2025/26</span><span><i class="al-swline"></i>FFT benchmark</span></div>
+        <div class="al-chart" data-draw="grpchart" data-source="attband_view" data-al-src="attband_view" data-al-filter="school=@school" data-al-label="band" data-al-field="a8" data-al-nat="a8_bench"></div>
+      </div>
+      <div class="al-card" id="a-table" data-embeddable>
+        <h2>Results by attendance band</h2>
+        <div class="al-tablewrap">
+          <table class="al-table" data-source="attband_view" data-row-key="school,band">
+            <thead><tr>
+              <th data-field="band">Attendance</th><th class="al-num" data-field="cohort">Pupils</th><th class="al-num" data-field="pct_cohort">% of cohort</th>
+              <th class="al-num" data-field="a8">A8</th><th class="al-num" data-field="a8_bench">FFT</th><th class="al-num" data-field="a8_diff">±</th>
+              <th class="al-num" data-field="a8_prev">A8 2024/25</th><th class="al-num" data-field="a8_yoy">±</th>
+              <th class="al-num" data-field="em4">4+ E&amp;M %</th><th class="al-num" data-field="em5">5+ E&amp;M %</th><th class="al-num" data-field="em7">7+ E&amp;M %</th>
+            </tr></thead>
+            <tbody data-draw="tbl" data-al-src="attband_view" data-al-filter="school=@school" data-al-cols='[["band","t"],["cohort","n"],["pct_cohort","1"],["a8","1"],["a8_bench","nat"],["a8_diff","d"],["a8_prev","nat"],["a8_yoy","d"],["em4","1"],["em5","1"],["em7","1"]]'></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <details id="al-att-defs">
+      <summary>Definitions</summary>
+      <ul>
+        <li>Attendance band: pupil's Year 11 attendance across the year (Arbor).</li>
+        <li>Persistently absent: attendance below 90% (missing 10% or more of sessions).</li>
+        <li>FFT benchmark: mean Attainment 8 by Year 11 absence band, FFT Education Datalab, 2025 GCSE cohort, about 244,000 pupils in about 1,500 schools; not an official national figure.</li>
+        <li>National persistent absence is for all secondary year groups, 2025/26 (DfE).</li>
+      </ul>
+    </details>
+  </section>
+</div>
+
+<script>
+(function () {
+  const tabs = document.querySelectorAll('[data-al-tab]');
+  const sections = document.querySelectorAll('section[role="tabpanel"]');
+  function show(id) {
+    let ok = false;
+    sections.forEach((s) => { if (s.id === id) ok = true; });
+    if (!ok) id = 'results';
+    sections.forEach((s) => { s.hidden = s.id !== id; });
+    tabs.forEach((t) => t.setAttribute('aria-selected', t.getAttribute('data-al-tab') === id ? 'true' : 'false'));
+    dash.setLink(id);
+  }
+  tabs.forEach((t) => t.addEventListener('click', () => show(t.getAttribute('data-al-tab'))));
+  const h = (location.hash || '').slice(1);
+  if (h === 'results' || h === 'attendance') show(h);
+  let before = null;
+  window.addEventListener('beforeprint', () => { if (before === null) before = Array.from(sections).map((s) => s.hidden); sections.forEach((s) => { s.hidden = false; }); });
+  window.addEventListener('afterprint', () => { if (before) sections.forEach((s, i) => { s.hidden = before[i]; }); before = null; });
+  document.querySelectorAll('[data-al-color]').forEach((el) => { el.style.background = dash.colors[+el.getAttribute('data-al-color')]; });
+})();
+</script>
+
+<script>
+window.AL_TRUST = 'All schools (trust)';
+window.alRound = (v, d) => (v == null || isNaN(v)) ? null : Math.round(v * Math.pow(10, d)) / Math.pow(10, d);
+// Adds a weighted-average "All schools (trust)" row for each combination of keys.
+window.alTrust = function (rows, keys, weight, fields, digits) {
+  const groups = new Map();
+  rows.forEach((r) => {
+    const k = keys.map((x) => r[x]).join('\u0001');
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(r);
+  });
+  const out = [];
+  groups.forEach((rs) => {
+    const t = { school: AL_TRUST };
+    keys.forEach((x) => { t[x] = rs[0][x]; });
+    t[weight] = d3.sum(rs, (r) => +r[weight] || 0);
+    fields.forEach((f) => {
+      const ok = rs.filter((r) => r[f] != null && !isNaN(r[f]));
+      const w = d3.sum(ok, (r) => +r[weight] || 0);
+      t[f] = w ? alRound(d3.sum(ok, (r) => r[f] * (+r[weight] || 0)) / w, digits || 1) : null;
+    });
+    out.push(t);
+  });
+  return out.concat(rows);
+};
+window.alNat = (national, measure, group) => {
+  const r = national.find((x) => x.measure === measure && x.group === group);
+  return r ? r.value : null;
+};
+window.alDiff = (a, b) => (a == null || b == null) ? null : alRound(a - b, 1);
+
+dash.calc('ks4_view', {
+  inputs: ['s_ks4', 's_ks4_prev', 'nat'],
+  title: 'KS4 results with trust total, last year and national comparison',
+  description: 'School rows plus a pupil-weighted trust row; each measure beside its national value, last year (2024/25) and the differences; plus the disadvantaged gap.',
+  fn: (schoolKs4, schoolKs4Prev, national) => {
+    const ms = ['a8', 'em4', 'em5', 'em7'];
+    const prev = alTrust(schoolKs4Prev, ['group'], 'cohort', ms);
+    const rows = alTrust(schoolKs4, ['group'], 'cohort', ms).map((r) => {
+      const o = { school: r.school, group: r.group, cohort: r.cohort, lower_better: false };
+      const p = prev.find((x) => x.school === r.school && x.group === r.group) || {};
+      ms.forEach((m) => {
+        o[m] = r[m]; o[m + '_nat'] = alNat(national, m, r.group); o[m + '_diff'] = alDiff(o[m], o[m + '_nat']);
+        o[m + '_prev'] = p[m] ?? null; o[m + '_yoy'] = alDiff(o[m], o[m + '_prev']);
+      });
+      return o;
+    });
+    const schools = Array.from(new Set(rows.map((r) => r.school)));
+    schools.forEach((s) => {
+      const d = rows.find((r) => r.school === s && r.group === 'Disadvantaged');
+      const n = rows.find((r) => r.school === s && r.group === 'Not disadvantaged');
+      if (!d || !n) return;
+      const g = { school: s, group: 'Gap: not disadv. − disadv.', cohort: null, lower_better: true };
+      ms.forEach((m) => {
+        g[m] = alDiff(n[m], d[m]);
+        g[m + '_nat'] = alDiff(n[m + '_nat'], d[m + '_nat']);
+        g[m + '_diff'] = alDiff(g[m], g[m + '_nat']);
+        g[m + '_prev'] = alDiff(n[m + '_prev'], d[m + '_prev']);
+        g[m + '_yoy'] = alDiff(g[m], g[m + '_prev']);
+      });
+      rows.push(g);
+    });
+    return rows;
+  }
+});
+
+dash.calc('subj_view', {
+  inputs: ['s_subj', 'nat_subj'],
+  title: 'Subject results with trust total and national comparison',
+  description: 'Grade 4+ and 7+ by subject, entry-weighted trust row, national figure and difference.',
+  fn: (schoolSubjects, nationalSubjects) => alTrust(schoolSubjects, ['subject'], 'entries', ['pct4', 'pct7']).map((r) => {
+    const n = nationalSubjects.find((x) => x.subject === r.subject) || {};
+    return { school: r.school, subject: r.subject, entries: r.entries, pct4: r.pct4, pct4_nat: n.pct4 ?? null, pct4_diff: alDiff(r.pct4, n.pct4 ?? null),
+      pct7: r.pct7, pct7_nat: n.pct7 ?? null, pct7_diff: alDiff(r.pct7, n.pct7 ?? null), nat_basis: n.basis || '' };
+  })
+});
+
+dash.calc('attband_view', {
+  inputs: ['s_attband', 'bench_att'],
+  title: 'Year 11 results by attendance band',
+  description: 'Results by attendance band with a pupil-weighted trust row, share of cohort, FFT benchmark A8 and last year (2024/25).',
+  fn: (schoolBands, fftBands) => {
+    const ms = ['a8', 'em4', 'em5', 'em7'];
+    const all = alTrust(schoolBands, ['year', 'band', 'band_order'], 'cohort', ms);
+    const share = (r) => {
+      const tot = d3.sum(all.filter((x) => x.school === r.school && x.year === r.year), (x) => x.cohort);
+      return tot ? alRound(r.cohort / tot * 100, 1) : null;
+    };
+    return all.filter((r) => r.year === '2025/26').map((r) => {
+      const p = all.find((x) => x.year === '2024/25' && x.school === r.school && x.band === r.band) || {};
+      const b = fftBands.find((x) => x.band === r.band) || {};
+      return { school: r.school, band: r.band, band_order: r.band_order, cohort: r.cohort, pct_cohort: share(r),
+        a8: r.a8, a8_bench: b.a8 ?? null, a8_diff: alDiff(r.a8, b.a8 ?? null), a8_prev: p.a8 ?? null, a8_yoy: alDiff(r.a8, p.a8 ?? null),
+        em4: r.em4, em5: r.em5, em7: r.em7 };
+    }).sort((a, b) => d3.ascending(a.school, b.school) || a.band_order - b.band_order);
+  }
+});
+
+dash.calc('attkpi_view', {
+  inputs: ['s_attband', 'bench_att', 'nat'],
+  title: 'Attendance headline measures',
+  description: 'A8 for pupils at 95%+ and below 90% attendance, the gap, and the share below 90%, against the FFT benchmark, national secondary persistent absence and last year.',
+  fn: (schoolBands, fftBands, national) => {
+    const all = alTrust(schoolBands, ['year', 'band', 'band_order'], 'cohort', ['a8']);
+    const wavg = (rs, f, w) => { const t = d3.sum(rs, (r) => r[w]); return t ? alRound(d3.sum(rs, (r) => r[f] * r[w]) / t, 1) : null; };
+    const measures = (rs, w) => {
+      const hi = rs.filter((r) => r.band_order <= 2), pa = rs.filter((r) => r.band_order >= 4);
+      const o = { a8_hi: wavg(hi, 'a8', w), a8_pa: wavg(pa, 'a8', w) };
+      o.a8_gap = alDiff(o.a8_hi, o.a8_pa);
+      const tot = d3.sum(rs, (r) => r[w]);
+      o.pct_pa = tot ? alRound(d3.sum(pa, (r) => r[w]) / tot * 100, 1) : null;
+      return o;
+    };
+    const bench = measures(fftBands, 'pupils_k');
+    const paNat = alNat(national, 'pa', 'Secondary');
+    const schools = Array.from(new Set(all.map((r) => r.school)));
+    return schools.map((s) => {
+      const cur = measures(all.filter((r) => r.school === s && r.year === '2025/26'), 'cohort');
+      const prev = measures(all.filter((r) => r.school === s && r.year === '2024/25'), 'cohort');
+      const o = { school: s };
+      ['a8_hi', 'a8_pa', 'a8_gap', 'pct_pa'].forEach((m) => {
+        o[m] = cur[m]; o[m + '_prev'] = prev[m]; o[m + '_yoy'] = alDiff(cur[m], prev[m]);
+      });
+      ['a8_hi', 'a8_pa', 'a8_gap'].forEach((m) => { o[m + '_bench'] = bench[m]; o[m + '_diff'] = alDiff(cur[m], bench[m]); });
+      o.pct_pa_nat = paNat; o.pct_pa_diff = alDiff(cur.pct_pa, paNat);
+      return o;
+    });
+  }
+});
+</script>
+
+<script>
+window.alEnc = (v) => String(v).replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D');
+window.alParam = (name) => {
+  const p = dash.params()[name];
+  if (name === 'school') return p || AL_TRUST;
+  return p;
+};
+// "school=@school&year=@year" -> [[field, value], ...]
+window.alFilter = (spec) => (spec || '').split('&').filter(Boolean).map((part) => {
+  const i = part.indexOf('=');
+  const f = part.slice(0, i), v = part.slice(i + 1);
+  return [f, v.charAt(0) === '@' ? alParam(v.slice(1)) : v];
+});
+window.alMatch = (row, pairs) => pairs.every(([f, v]) => String(row[f]) === String(v));
+window.alFmt = (v, fmt) => {
+  if (v == null || v === '' || (typeof v === 'number' && isNaN(v))) return '—';
+  if (fmt === 'n') return d3.format(',')(v);
+  if (fmt === '2') return d3.format('.2f')(v);
+  if (fmt === 'pct') return d3.format('.1f')(v) + '%';
+  if (fmt === 'd' || fmt === 's') return (v > 0 ? '+' : v < 0 ? '−' : '±') + d3.format('.1f')(Math.abs(v));
+  if (fmt === 't' || fmt === 'm') return String(v);
+  return d3.format('.1f')(v);
+};
+window.alMark = (el, src, field, pairs) => {
+  el.setAttribute('data-source', src);
+  el.setAttribute('data-field', field);
+  el.setAttribute('data-where', pairs.map(([f, v]) => f + '=' + alEnc(v)).join('&'));
+};
+window.alTip = function (container) {
+  let tip = container.querySelector(':scope > .al-tip');
+  if (!tip) { tip = document.createElement('div'); tip.className = 'al-tip'; tip.hidden = true; container.appendChild(tip); }
+  return {
+    show(ev, title, sub) {
+      tip.replaceChildren(document.createTextNode(title));
+      if (sub) { const s = document.createElement('small'); s.textContent = sub; tip.appendChild(s); }
+      tip.hidden = false;
+      const r = container.getBoundingClientRect();
+      let x = ev.clientX - r.left + 12;
+      if (x + tip.offsetWidth > container.clientWidth) x = Math.max(0, container.clientWidth - tip.offsetWidth);
+      tip.style.left = x + 'px'; tip.style.top = (ev.clientY - r.top + 12) + 'px';
+    },
+    hide() { tip.hidden = true; }
+  };
+};
+
+dash.draw('schoolsel', (sel) => {
+  const s = dash.data('s_ks4');
+  const schools = s.status === 'ok' ? Array.from(new Set(s.data.map((r) => r.school))) : [];
+  sel.replaceChildren(new Option(AL_TRUST, AL_TRUST), ...schools.map((x) => new Option(x, x)));
+  sel.value = alParam('school');
+  sel.onchange = () => dash.setParams({ school: sel.value });
+});
+
+dash.draw('natval', (el) => {
+  const s = dash.data('nat');
+  const r = s.status === 'ok' ? s.data.find((x) => x.measure === 'gap_index' && x.group === 'All') : null;
+  el.textContent = r ? d3.format('.2f')(r.value) : '—';
+});
+
+// KPI tile: value plus comparisons ("natField|diffField|Label;...").
+dash.draw('tile', (el) => {
+  const src = el.getAttribute('data-al-src'), field = el.getAttribute('data-al-field'), fmt = el.getAttribute('data-al-fmt');
+  const s = dash.data(src);
+  el.replaceChildren();
+  const num = document.createElement('div'); num.className = 'al-kpi-num';
+  el.appendChild(num);
+  if (s.status !== 'ok') { num.textContent = s.status === 'error' ? 'Failed to load' : '—'; return; }
+  const pairs = [['school', alParam('school')]].concat(alFilter(el.getAttribute('data-al-keys')));
+  const row = s.data.find((r) => alMatch(r, pairs));
+  if (!row) { num.textContent = '—'; return; }
+  num.textContent = alFmt(row[field], fmt === 'pct' ? 'pct' : '1');
+  alMark(num, src, field, pairs);
+  const cmp = document.createElement('div'); cmp.className = 'al-kpi-cmp';
+  (el.getAttribute('data-al-cmp') || '').split(';').filter(Boolean).forEach((c) => {
+    const [nf, df, label] = c.split('|');
+    const line = document.createElement('div');
+    const nv = document.createElement('span');
+    nv.textContent = alFmt(row[nf], fmt === 'pct' ? 'pct' : '1');
+    alMark(nv, src, nf, pairs);
+    line.append(document.createTextNode(label + ' '), nv);
+    if (row[df] != null) {
+      const dv = document.createElement('span');
+      const lower = el.getAttribute('data-al-lower') === '1';
+      dv.className = 'al-chg ' + (row[df] === 0 ? '' : ((lower ? row[df] < 0 : row[df] > 0) ? 'al-good' : 'al-bad'));
+      dv.textContent = alFmt(row[df], 'd');
+      alMark(dv, src, df, pairs);
+      line.append(document.createTextNode(' · '), dv);
+    } else if (row[nf] == null) {
+      line.append(document.createTextNode(' (no published figure)'));
+    }
+    cmp.appendChild(line);
+  });
+  const target = el.getAttribute('data-al-target');
+  if (target) { const t = document.createElement('div'); t.textContent = 'Target ' + target + '%'; cmp.appendChild(t); }
+  el.appendChild(cmp);
+});
+
+// Table body from a calc, filtered by the page's school/year.
+dash.draw('tbl', (tb) => {
+  const src = tb.getAttribute('data-al-src');
+  const cols = JSON.parse(tb.getAttribute('data-al-cols'));
+  const lowerAll = tb.getAttribute('data-al-lower') === '1';
+  const keyCols = (tb.closest('table').getAttribute('data-row-key') || '').split(',');
+  const s = dash.data(src);
+  tb.replaceChildren();
+  if (s.status !== 'ok') {
+    const td = tb.insertRow().insertCell(); td.colSpan = cols.length;
+    td.textContent = s.status === 'error' ? 'Failed to load.' : '—';
+    return;
+  }
+  const pairs = alFilter(tb.getAttribute('data-al-filter'));
+  const rows = s.data.filter((r) => alMatch(r, pairs));
+  if (!rows.length) { const td = tb.insertRow().insertCell(); td.colSpan = cols.length; td.textContent = 'No data for this selection.'; return; }
+  rows.forEach((r) => {
+    const tr = tb.insertRow();
+    tr.setAttribute('data-key', keyCols.map((k) => encodeURIComponent(r[k])).join(','));
+    if (r.school === AL_TRUST && pairs.some(([f]) => f === 'group')) tr.className = 'al-strong';
+    cols.forEach(([f, fmt]) => {
+      const td = tr.insertCell();
+      const v = r[f];
+      td.textContent = alFmt(v, fmt);
+      if (fmt !== 't' && fmt !== 'm') td.className = 'al-num';
+      if (fmt === 'nat') td.className = 'al-num al-nat';
+      if (fmt === 'd' && v != null && v !== 0) {
+        const lower = lowerAll || r.lower_better;
+        td.className = 'al-num al-chg ' + ((lower ? v < 0 : v > 0) ? 'al-good' : 'al-bad');
+      }
+    });
+  });
+});
+
+// Horizontal bars by group with a national marker.
+dash.draw('grpchart', (el) => {
+  const src = el.getAttribute('data-al-src'), field = el.getAttribute('data-al-field'), natField = el.getAttribute('data-al-nat');
+  const s = dash.data(src);
+  el.replaceChildren();
+  if (s.status !== 'ok') { el.textContent = s.status === 'error' ? 'Failed to load.' : '—'; return; }
+  const pairs = alFilter(el.getAttribute('data-al-filter'));
+  const lf = el.getAttribute('data-al-label') || 'group';
+  const rows = s.data.filter((r) => alMatch(r, pairs) && r[lf] != null && String(r[lf]).indexOf('Gap') !== 0 && r[field] != null);
+  if (!rows.length) { el.textContent = 'No data for this selection.'; return; }
+  const max = Math.max(60, d3.max(rows, (r) => Math.max(r[field], r[natField] || 0)));
+  const tip = alTip(el);
+  rows.forEach((r) => {
+    const row = document.createElement('div'); row.className = 'al-row';
+    const lab = document.createElement('div'); lab.textContent = r[lf];
+    const line = document.createElement('div'); line.className = 'al-line';
+    const box = document.createElement('div'); box.className = 'al-trackbox';
+    const bar = document.createElement('div'); bar.className = 'al-bar';
+    bar.style.width = (r[field] / max * 100) + '%'; bar.style.background = dash.colors[0];
+    box.appendChild(bar);
+    if (r[natField] != null) { const m = document.createElement('div'); m.className = 'al-mark'; m.style.left = (r[natField] / max * 100) + '%'; box.appendChild(m); }
+    const v = document.createElement('span'); v.className = 'al-val'; v.textContent = alFmt(r[field], '1');
+    line.append(box, v);
+    line.addEventListener('pointermove', (ev) => tip.show(ev, r[lf] + ': ' + alFmt(r[field], '1'), r[natField] != null ? 'Benchmark ' + alFmt(r[natField], '1') : 'No benchmark'));
+    line.addEventListener('pointerleave', () => tip.hide());
+    row.append(lab, line);
+    el.appendChild(row);
+  });
+});
+</script>
+
+</body>
+</html>
